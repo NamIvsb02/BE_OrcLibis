@@ -1,0 +1,24 @@
+{
+  "name": "be_orclibis",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/NamIvsb02/BE_OrcLibis#readme",
+  "bugs": {
+    "url": "https://github.com/NamIvsb02/BE_OrcLibis/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NamIvsb02/BE_OrcLibis.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1"
+  }
+}
