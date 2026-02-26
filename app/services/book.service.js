@@ -1,5 +1,7 @@
 const { ObjectId } = require("mongodb");
 const ApiError = require("../api-error");
+const PublisherService = require("./publisher.service");
+const MongoDB = require("../utils/mongodb.util");
 
 class BookService {
   constructor(client) {
@@ -43,18 +45,18 @@ class BookService {
   }
 
   async find(filter) {
-    const cursor = await this.Contact.find(filter);
+    const cursor = await this.Book.find(filter);
     return await cursor.toArray();
   }
 
   async findByName(name) {
     return await this.find({
-      name: { $regex: new RegExp(new RegExp(name)), $options: "i" },
+      Ten: { $regex: name, $options: "i" },
     });
   }
 
   async findById(id) {
-    return await this.Contact.findOne({
+    return await this.Book.findOne({
       _id: ObjectId.isValid(id) ? new ObjectId(id) : null,
     });
   }
@@ -63,13 +65,13 @@ class BookService {
     const filter = {
       _id: ObjectId.isValid(id) ? new ObjectId(id) : null,
     };
-    const update = this.extractContactData(payload);
-    const result = await this.Contact.findOneAndUpdate(filter, { $set: update }, { returnDocument: "after" });
+    const update = this.extractBookData(payload);
+    const result = await this.Book.findOneAndUpdate(filter, { $set: update }, { returnDocument: "after" });
     return result;
   }
 
   async delete(id) {
-    const result = await this.Contact.findOneAndDelete({
+    const result = await this.Book.findOneAndDelete({
       _id: ObjectId.isValid(id) ? new ObjectId(id) : null,
     });
     return result;
@@ -80,7 +82,7 @@ class BookService {
   }
 
   async deleteAll() {
-    const result = await this.Contact.deleteMany({});
+    const result = await this.Book.deleteMany({});
     return result;
   }
 }

@@ -18,7 +18,6 @@ class PublisherService {
       TenNXB: payload.TenNXB,
       DiaChi: payload.DiaChi,
     };
-    // remove undefined fields
     Object.keys(publisher).forEach((key) => publisher[key] === undefined && delete publisher[key]);
     return publisher;
   }

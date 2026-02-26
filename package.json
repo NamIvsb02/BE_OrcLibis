@@ -11,7 +11,7 @@
     "url": "git+https://github.com/NamIvsb02/BE_OrcLibis.git"
   },
   "license": "ISC",
-  "author": "",
+  "author": "Vo Thanh Nam",
   "type": "commonjs",
   "main": "index.js",
   "scripts": {

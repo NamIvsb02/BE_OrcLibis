@@ -1,7 +1,7 @@
 const express = require("express");
 const cors = require("cors");
-const adminRouter = require("./app/routes/admin");
-const userRouter = require("./app/routes/user");
+const adminRouter = require("./app/routes/admin/index.route");
+const userRouter = require("./app/routes/user/index.route");
 const ApiError = require("./app/api-error");
 
 const app = express();
