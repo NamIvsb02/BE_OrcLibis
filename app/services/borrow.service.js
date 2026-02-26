@@ -9,8 +9,8 @@ class BorrowService {
     const bookBorrow = {
       MaDocGia: payload.MaDocGia,
       MaSach: payload.MaSach,
-      NgayMuon: payload.NgayMuon,
-      NgayTra: payload.NgayTra,
+      NgayMuon: payload.NgayMuon ? new Date(payload.NgayMuon) : undefined,
+      NgayTra: payload.NgayTra ? new Date(payload.NgayTra) : undefined,
       TrangThai: payload.TrangThai,
     };
 
@@ -53,7 +53,7 @@ class BorrowService {
     const filter = {
       _id: ObjectId.isValid(id) ? new ObjectId(id) : null,
     };
-    const update = this.extractBookBorrowData(payload);
+    const update = extractBookBorrowData(payload);
     const result = await this.BookBorrow.findOneAndUpdate(filter, { $set: update }, { returnDocument: "after" });
     return result;
   }
@@ -68,6 +68,17 @@ class BorrowService {
   async deleteAll() {
     const result = await this.BookBorrow.deleteMany({});
     return result;
+  }
+
+  async checkOverdue() {
+    const today = new Date();
+
+    const overdueRecords = await this.BookBorrow.find({
+      NgayTra: { $lt: today },
+      TrangThai: "Đang mượn",
+    }).toArray();
+
+    return overdueRecords;
   }
 }
 

@@ -15,6 +15,7 @@ class ReaderService {
       NgaySinh: payload.NgaySinh,
       GioiTinh: payload.GioiTinh,
       DiaChi: payload.DiaChi,
+      TrangThaiThe: payload.TrangThaiThe,
       SoDienThoai: payload.SoDienThoai,
     };
     Object.keys(reader).forEach((key) => reader[key] === undefined && delete reader[key]);
@@ -37,7 +38,9 @@ class ReaderService {
   async create(payload) {
     const reader = this.extractReaderData(payload);
     const result = await this.Reader.insertOne(reader);
-    return result;
+    return await this.Reader.findOne({
+      _id: result.insertedId,
+    });
   }
 
   async find(filter) {
@@ -57,12 +60,15 @@ class ReaderService {
     });
   }
 
-  async update(id, payload) {
+  async update(maDocGia, payload) {
     const filter = {
-      _id: ObjectId.isValid(id) ? new ObjectId(id) : null,
+      MaDocGia: maDocGia,
     };
+
     const update = this.extractReaderData(payload);
+
     const result = await this.Reader.findOneAndUpdate(filter, { $set: update }, { returnDocument: "after" });
+
     return result;
   }
 

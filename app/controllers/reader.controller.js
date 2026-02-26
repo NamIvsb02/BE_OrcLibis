@@ -1,6 +1,7 @@
 const ApiError = require("../api-error");
 const MongoDB = require("../utils/mongodb.util");
 const ReaderService = require("../services/reader.service");
+const BorrowService = require("../services/borrow.service");
 
 exports.create = async (req, res, next) => {
   if (!req.body?.MaDocGia || !req.body?.Password) {
@@ -77,5 +78,24 @@ exports.deleteAll = async (req, res, next) => {
     });
   } catch (error) {
     return next(new ApiError(500, "An error occurred while removing all readers"));
+  }
+};
+
+exports.checkAndLock = async (req, res, next) => {
+  try {
+    const borrowService = new BorrowService(MongoDB.client);
+    const readerService = new ReaderService(MongoDB.client);
+
+    const overdueList = await borrowService.checkOverdue();
+
+    for (const record of overdueList) {
+      await readerService.update(record.MaDocGia, {
+        TrangThaiThe: "locked",
+      });
+    }
+
+    return res.send(overdueList);
+  } catch (error) {
+    return next(new ApiError(500, "Error checking overdue readers"));
   }
 };
