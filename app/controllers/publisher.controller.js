@@ -3,8 +3,8 @@ const MongoDB = require("../utils/mongodb.util");
 const PublisherService = require("../services/publisher.service");
 
 exports.create = async (req, res, next) => {
-  if (!req.body?.MaNXB || !req.body?.TenNXB) {
-    return next(new ApiError(400, "MaNXB and TenNXB are required"));
+  if (!req.body?.TenNXB) {
+    return next(new ApiError(400, "MaNXB can't be empty"));
   }
   try {
     const publisherService = new PublisherService(MongoDB.client);
@@ -19,12 +19,7 @@ exports.findAll = async (req, res, next) => {
   let documents = [];
   try {
     const publisherService = new PublisherService(MongoDB.client);
-    const { TenNXB } = req.query;
-    if (TenNXB) {
-      documents = await publisherService.findByName(TenNXB);
-    } else {
-      documents = await publisherService.find({});
-    }
+    documents = await publisherService.find({});
   } catch (error) {
     return next(new ApiError(500, "An error occurred while retrieving publisher"));
   }
@@ -54,7 +49,7 @@ exports.update = async (req, res, next) => {
     if (!document) {
       return next(new ApiError(404, "Publisher not found"));
     }
-    return res.send({ message: "Publisher was updated successfully" });
+    return res.send(document);
   } catch (error) {
     return next(new ApiError(500, `Error updating publisher with id=${req.params.id}`));
   }

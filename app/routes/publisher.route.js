@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const publisherController = require("../../controllers/publisher.controller");
+const publisherController = require("../controllers/publisher.controller");
 
 router.route("/").get(publisherController.findAll).post(publisherController.create).delete(publisherController.deleteAll);
 

@@ -1,19 +1,20 @@
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const adminRouter = require("./app/routes/admin/index.route");
-const userRouter = require("./app/routes/user/index.route");
+const path = require("path");
 const ApiError = require("./app/api-error");
-
+const mainRouter = require("./app/routes/index.route");
 const app = express();
+const buildPath = path.join(__dirname, "public", "dist");
 
 app.use(cors());
 app.use(express.json());
+app.use(express.static(buildPath));
 
-app.use("/api/user", userRouter);
-app.use("/api/admin", adminRouter);
+app.use("/api/", mainRouter);
 
 app.get("/", (req, res) => {
-  res.json({ message: "Welcome to OrcLibis application." });
+  res.json({ message: "Welcome back, Doctor" });
 });
 
 app.use((req, res, next) => {

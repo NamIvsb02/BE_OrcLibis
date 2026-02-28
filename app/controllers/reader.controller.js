@@ -1,11 +1,12 @@
 const ApiError = require("../api-error");
 const MongoDB = require("../utils/mongodb.util");
 const ReaderService = require("../services/reader.service");
-const BorrowService = require("../services/borrow.service");
+const jwt = require("jsonwebtoken");
+const config = require("../config/index.js");
 
 exports.create = async (req, res, next) => {
-  if (!req.body?.MaDocGia || !req.body?.Password) {
-    return next(new ApiError(400, "MaDocGia and Password can't be empty"));
+  if (!req.body?.Username || !req.body?.Password) {
+    return next(new ApiError(400, "Username and Password can't be empty"));
   }
   try {
     const readerService = new ReaderService(MongoDB.client);
@@ -27,6 +28,50 @@ exports.findAll = async (req, res, next) => {
   return res.send(documents);
 };
 
+exports.findUsername = async (req, res, next) => {
+  try {
+    const readerService = new ReaderService(MongoDB.client);
+
+    const { Username } = req.query;
+
+    if (!Username) {
+      return next(new ApiError(400, "Username is required"));
+    }
+    const document = await readerService.findUsername(Username);
+
+    return res.send({ exists: !!document });
+  } catch (error) {
+    console.log(error);
+    return next(new ApiError(500, "An error occurred while checking username"));
+  }
+};
+
+exports.login = async (req, res, next) => {
+  const { Username, Password } = req.body;
+  try {
+    const readerService = new ReaderService(MongoDB.client);
+    const reader = await readerService.findUsername(Username);
+
+    if (!reader || reader.Password !== Password) {
+      return next(new ApiError(401, "Invalid username or password"));
+    }
+
+    const token = jwt.sign({ id: reader._id, username: reader.Username }, config.jwt.secret, { expiresIn: "24h" });
+
+    return res.send({
+      token: token,
+      user: {
+        _id: reader._id,
+        Ten: reader.Ten,
+        Username: reader.Username,
+        role: "reader",
+      },
+    });
+  } catch (error) {
+    return next(new ApiError(500, "An error occurred while logging in"));
+  }
+};
+
 exports.findOne = async (req, res, next) => {
   try {
     const readerService = new ReaderService(MongoDB.client);
@@ -41,7 +86,7 @@ exports.findOne = async (req, res, next) => {
 };
 
 exports.update = async (req, res, next) => {
-  if (!req.body || Object.keys(req.body).length === 0) {
+  if (Object.keys(req.body).length === 0) {
     return next(new ApiError(400, "Data to update can not be empty"));
   }
   try {
@@ -50,7 +95,7 @@ exports.update = async (req, res, next) => {
     if (!document) {
       return next(new ApiError(404, "Reader not found"));
     }
-    return res.send({ message: "Reader was updated successfully" });
+    return res.send(document);
   } catch (error) {
     return next(new ApiError(500, `Error updating reader with id=${req.params.id}`));
   }
@@ -78,24 +123,5 @@ exports.deleteAll = async (req, res, next) => {
     });
   } catch (error) {
     return next(new ApiError(500, "An error occurred while removing all readers"));
-  }
-};
-
-exports.checkAndLock = async (req, res, next) => {
-  try {
-    const borrowService = new BorrowService(MongoDB.client);
-    const readerService = new ReaderService(MongoDB.client);
-
-    const overdueList = await borrowService.checkOverdue();
-
-    for (const record of overdueList) {
-      await readerService.update(record.MaDocGia, {
-        TrangThaiThe: "locked",
-      });
-    }
-
-    return res.send(overdueList);
-  } catch (error) {
-    return next(new ApiError(500, "Error checking overdue readers"));
   }
 };

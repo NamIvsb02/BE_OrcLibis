@@ -1,84 +1,134 @@
 const { ObjectId } = require("mongodb");
+const MongoDB = require("../utils/mongodb.util");
+const BookService = require("../services/book.service");
 
 class BorrowService {
   constructor(client) {
-    this.BookBorrow = client.db().collection("TheoDoiMuonSach");
+    this.Borrow = client.db().collection("TheoDoiMuonSach");
   }
 
-  extractTBookBorrowData(payload) {
-    const bookBorrow = {
-      MaDocGia: payload.MaDocGia,
-      MaSach: payload.MaSach,
+  extractBorrowData(payload) {
+    const Borrow = {
+      MaDocGia: ObjectId.isValid(payload.MaDocGia) ? new ObjectId(payload.MaDocGia) : null,
+      MaSach: ObjectId.isValid(payload.MaSach) ? new ObjectId(payload.MaSach) : null,
       NgayMuon: payload.NgayMuon ? new Date(payload.NgayMuon) : undefined,
       NgayTra: payload.NgayTra ? new Date(payload.NgayTra) : undefined,
       TrangThai: payload.TrangThai,
     };
 
-    Object.keys(bookBorrow).forEach((key) => bookBorrow[key] === undefined && delete bookBorrow[key]);
-    return bookBorrow;
+    Object.keys(Borrow).forEach((key) => Borrow[key] === undefined && delete Borrow[key]);
+    return Borrow;
   }
 
   async create(payload) {
-    const bookBorrow = this.extractTBookBorrowData(payload);
-    const result = await this.BookBorrow.findOneAndUpdate(
-      bookBorrow,
-      { $setOnInsert: { ...bookBorrow, TrangThai: "Đang mượn", NgayMuon: new Date() } },
-      {
-        returnDocument: "after",
-        upsert: true,
-      },
-    );
-    return result;
+    const borrowData = this.extractBorrowData(payload);
+
+    borrowData.TrangThai = "Chờ duyệt";
+
+    const result = await this.Borrow.insertOne(borrowData);
+
+    return await this.findById(result.insertedId);
   }
 
   async find(filter) {
-    const cursor = await this.BookBorrow.find(filter);
+    const cursor = await this.Borrow.aggregate([
+      // 1. Lọc dữ liệu theo điều kiện đầu vào
+      {
+        $match: filter,
+      },
+
+      // --- Lấy thông tin Độc Giả ---
+      {
+        $lookup: {
+          from: "DocGia", // Tên collection Độc giả trong DB
+          localField: "MaDocGia", // Khóa ngoại trong TheoDoiMuonSach
+          foreignField: "_id", // Khóa chính bên doc_gia
+          as: "docgia_info", // Tên field chứa kết quả
+        },
+      },
+      {
+        $unwind: {
+          path: "$docgia_info",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      // --- Lấy thông tin Sách ---
+      {
+        $lookup: {
+          from: "Sach", // Tên collection Sách trong DB
+          localField: "MaSach",
+          foreignField: "_id",
+          as: "sach_info",
+        },
+      },
+      {
+        $unwind: {
+          path: "$sach_info",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+    ]);
+
     return await cursor.toArray();
   }
 
-  async findByMaDocGia(ma) {
-    return await this.find({
-      MaDocGia: ma,
-    });
-  }
-
   async findById(id) {
-    if (!ObjectId.isValid(id)) return null;
-    return await this.BookBorrow.findOne({
-      _id: new ObjectId(id),
+    const bb = await this.find({
+      _id: ObjectId.isValid(id) ? new ObjectId(id) : null,
     });
+    return bb[0] || null;
   }
 
   async update(id, payload) {
     const filter = {
       _id: ObjectId.isValid(id) ? new ObjectId(id) : null,
     };
-    const update = extractBookBorrowData(payload);
-    const result = await this.BookBorrow.findOneAndUpdate(filter, { $set: update }, { returnDocument: "after" });
-    return result;
+
+    const update = this.extractBorrowData(payload);
+
+    const result = await this.Borrow.findOneAndUpdate(filter, { $set: update }, { returnDocument: "after" });
+
+    const updatedBorrow = result.value;
+    if (!updatedBorrow) return null;
+
+    const bookService = new BookService(MongoDB.client);
+
+    if (payload.TrangThai === "Đang mượn") {
+      await bookService.reserveBook(updatedBorrow.MaSach);
+    }
+
+    if (payload.TrangThai === "Đã trả") {
+      await bookService.returnBook(updatedBorrow.MaSach);
+    }
+
+    const finalResult = await this.find({ _id: updatedBorrow._id });
+    return finalResult[0] || null;
   }
 
   async delete(id) {
-    const result = await this.BookBorrow.findOneAndDelete({
+    const result = await this.Borrow.findOneAndDelete({
       _id: ObjectId.isValid(id) ? new ObjectId(id) : null,
     });
+    if (result) {
+      const bookService = new BookService(MongoDB.client);
+      const book = await bookService.returnBook(result.MaSach);
+    }
     return result;
   }
 
   async deleteAll() {
-    const result = await this.BookBorrow.deleteMany({});
+    const result = await this.Borrow.deleteMany({});
     return result;
   }
 
-  async checkOverdue() {
+  async findOverdue() {
     const today = new Date();
 
-    const overdueRecords = await this.BookBorrow.find({
+    return await this.Borrow.find({
       NgayTra: { $lt: today },
       TrangThai: "Đang mượn",
     }).toArray();
-
-    return overdueRecords;
   }
 }
 

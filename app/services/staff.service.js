@@ -7,7 +7,7 @@ class StaffService {
 
   extractStaffData(payload) {
     const staff = {
-      MSNV: payload.MSNV,
+      Username: payload.Username,
       HoTenNV: payload.HoTenNV,
       Password: payload.Password,
       ChucVu: payload.ChucVu,
@@ -21,14 +21,8 @@ class StaffService {
 
   async create(payload) {
     const staff = this.extractStaffData(payload);
-
-    const result = await this.Staff.findOneAndUpdate(
-      { MSNV: staff.MSNV }, // filter theo mã nhân viên
-      { $set: staff },
-      { returnDocument: "after", upsert: true },
-    );
-
-    return result;
+    const result = await this.Staff.insertOne(staff);
+    return await this.findById(result.insertedId);
   }
 
   async find(filter) {
@@ -36,15 +30,17 @@ class StaffService {
     return await cursor.toArray();
   }
 
-  async findByName(name) {
-    return await this.find({
-      HoTenNV: { $regex: new RegExp(name), $options: "i" },
+  async findUsername(username) {
+    return await this.Staff.findOne({
+      Username: { $regex: new RegExp(`^${username}$`), $options: "i" },
     });
   }
 
   async findById(id) {
+    if (!ObjectId.isValid(id)) return null;
+
     return await this.Staff.findOne({
-      _id: ObjectId.isValid(id) ? new ObjectId(id) : null,
+      _id: new ObjectId(id),
     });
   }
 
@@ -54,7 +50,7 @@ class StaffService {
     };
     const update = this.extractStaffData(payload);
     const result = await this.Staff.findOneAndUpdate(filter, { $set: update }, { returnDocument: "after" });
-    return result;
+    return result.value;
   }
 
   async delete(id) {

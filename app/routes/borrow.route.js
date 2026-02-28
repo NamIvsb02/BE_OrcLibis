@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const BorrowController = require("../../controllers/borrow.controller");
+const BorrowController = require("../controllers/borrow.controller");
 
 router.route("/").get(BorrowController.findAll).post(BorrowController.create).delete(BorrowController.deleteAll);
 

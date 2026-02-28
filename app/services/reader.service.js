@@ -7,40 +7,24 @@ class ReaderService {
 
   extractReaderData(payload) {
     const reader = {
-      MaDocGia: payload.MaDocGia,
       Username: payload.Username,
-      Password: payload.password,
-      Ho: payload.Ho,
+      Password: payload.Password,
+      HoLot: payload.HoLot,
       Ten: payload.Ten,
       NgaySinh: payload.NgaySinh,
-      GioiTinh: payload.GioiTinh,
+      Phai: payload.Phai,
       DiaChi: payload.DiaChi,
-      TrangThaiThe: payload.TrangThaiThe,
       SoDienThoai: payload.SoDienThoai,
+      TrangThaiThe: payload.TrangThaiThe || "active",
     };
     Object.keys(reader).forEach((key) => reader[key] === undefined && delete reader[key]);
     return reader;
   }
 
-  //   async create(payload) {
-  //     const reader = this.extractReaderData(payload);
-  //     const result = await this.Reader.findOneAndUpdate(
-  //       reader,
-  //       { $set: {} },
-  //       {
-  //         returnDocument: "after",
-  //         upsert: true,
-  //       },
-  //     );
-  //     return result;
-  //   }
-
   async create(payload) {
     const reader = this.extractReaderData(payload);
     const result = await this.Reader.insertOne(reader);
-    return await this.Reader.findOne({
-      _id: result.insertedId,
-    });
+    return await this.findById(result.insertedId);
   }
 
   async find(filter) {
@@ -48,9 +32,9 @@ class ReaderService {
     return await cursor.toArray();
   }
 
-  async findByName(name) {
-    return await this.find({
-      Ten: { $regex: new RegExp(name), $options: "i" },
+  async findUsername(username) {
+    return await this.Reader.findOne({
+      Username: { $regex: new RegExp(`^${username}$`), $options: "i" },
     });
   }
 
@@ -60,15 +44,12 @@ class ReaderService {
     });
   }
 
-  async update(maDocGia, payload) {
+  async update(id, payload) {
     const filter = {
-      MaDocGia: maDocGia,
+      _id: ObjectId.isValid(id) ? new ObjectId(id) : null,
     };
-
     const update = this.extractReaderData(payload);
-
     const result = await this.Reader.findOneAndUpdate(filter, { $set: update }, { returnDocument: "after" });
-
     return result;
   }
 
@@ -82,6 +63,29 @@ class ReaderService {
   async deleteAll() {
     const result = await this.Reader.deleteMany({});
     return result;
+  }
+
+  async updateStatus(MaDocGia, status) {
+    return await this.Reader.updateOne({ MaDocGia: MaDocGia }, { $set: { TrangThaiThe: status } });
+  }
+
+  async lock(id) {
+    const result = await this.Reader.updateOne({ _id: new ObjectId(id) }, { $set: { TrangThaiThe: "locked" } });
+
+    console.log("Lock result:", result);
+    return result;
+  }
+
+  async unlock(MaDocGia) {
+    return await this.Reader.updateOne(
+      {
+        MaDocGia: MaDocGia,
+        TrangThaiThe: "lock",
+      },
+      {
+        $set: { TrangThaiThe: "active" },
+      },
+    );
   }
 }
 module.exports = ReaderService;
